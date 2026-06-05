@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등 키보드 탐험대</title>
+    <link href="https://fonts.googleapis.com/css2?family=BMJUA&family=Nanum+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background-color: #f0f9ff;
+            overflow: hidden;
+            user-select: none;
+        }
+        .jua {
+            font-family: 'BMJUA', sans-serif;
+        }
+        .key-box {
+            box-shadow: 0 8px 0 #cbd5e1;
+            transition: all 0.1s;
+        }
+        .key-box.active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #cbd5e1;
+            background-color: #fef08a;
+        }
+        .message-bounce {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        /* 윈도우 로고 스타일 */
+        .win-logo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            width: 40px;
+            height: 40px;
+        }
+        .win-part {
+            background-color: #00a4ef;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="bg-white rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center border-8 border-yellow-200">
+        
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="jua text-4xl text-blue-500 mb-2">⌨️ 키보드 탐험대</h1>
+            <div class="w-full bg-gray-200 rounded-full h-4">
+                <div id="progress" class="progress-bar bg-green-400 h-4 rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="level-text" class="text-gray-500 mt-2 font-bold">진행도: 0/14</p>
+        </div>
+
+        <!-- Question Area -->
+        <div id="question-area" class="space-y-6">
+            <div id="instruction" class="jua text-2xl text-gray-700">게임을 시작하려면 아래 버튼을 눌러줘!</div>
+            
+            <!-- Key Visual Representation -->
+            <div id="key-visual" class="hidden flex flex-col items-center">
+                <div id="key-cap" class="key-box w-48 h-48 bg-gray-100 border-4 border-gray-300 rounded-2xl flex flex-col items-center justify-center mb-4">
+                    <!-- Windows Logo Container -->
+                    <div id="win-logo-container" class="hidden mb-2">
+                        <div class="win-logo">
+                            <div class="win-part"></div>
+                            <div class="win-part"></div>
+                            <div class="win-part"></div>
+                            <div class="win-part"></div>
+                        </div>
+                    </div>
+                    <span id="key-eng" class="text-4xl font-bold text-gray-800 uppercase">ESC</span>
+                    <span id="key-kor" class="text-xl text-blue-600 font-bold mt-2">(이에스씨키)</span>
+                </div>
+                
+                <div id="key-desc-container" class="bg-yellow-50 p-6 rounded-xl border-2 border-dashed border-yellow-300 w-full">
+                    <p id="key-desc" class="jua text-3xl text-gray-800 leading-relaxed font-bold">
+                        <!-- Description goes here -->
+                    </p>
+                </div>
+            </div>
+
+            <div id="alert-box" class="hidden bg-red-50 border-2 border-red-400 rounded-xl p-4 text-left mb-4">
+                <p id="alert-text" class="text-red-600 font-bold text-lg jua"></p>
+            </div>
+
+            <div id="feedback" class="h-12 jua text-2xl"></div>
+            
+            <button id="start-btn" class="jua text-3xl bg-blue-500 hover:bg-blue-600 text-white px-10 py-4 rounded-full transition-transform active:scale-95">
+                모험 시작하기!
+            </button>
+        </div>
+
+        <!-- Success Modal (Hidden) -->
+        <div id="success-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white p-10 rounded-3xl text-center max-w-sm">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="jua text-4xl text-blue-600 mb-4">대단해!</h2>
+                <p class="text-lg text-gray-600 mb-6">모든 특수키를 마스터했어!</p>
+                <button onclick="location.reload()" class="jua text-2xl bg-green-500 text-white px-8 py-3 rounded-full">다시 하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const keysData = [
+            { 
+                code: 'Escape', 
+                eng: 'ESC', 
+                kor: '이에스씨키', 
+                desc: '현재 하고 있는 일을 "취소"하거나 창을 "닫을 때" 눌러요!',
+                alert: null,
+                isWin: false
+            },
+            { 
+                code: 'MetaLeft', 
+                eng: 'Windows', 
+                kor: '윈도우키', 
+                desc: '시작 메뉴를 열어요! 만약 메뉴가 뜨면 당황하지 말고 아까 배운 <span class="text-red-500 underline">ESC키</span>를 누르면 사라져요!',
+                alert: '📢 윈도우 키를 누르면 시작 메뉴가 나타나요! 당황하지 말고 아까 연습한 [ESC 키]를 누르면 다시 사라진답니다!',
+                isWin: true
+            },
+            { 
+                code: 'Tab', 
+                eng: 'Tab', 
+                kor: '탭키', 
+                desc: '다음 칸으로 "폴짝" 건너뛰고 싶을 때 사용해요!' 
+            },
+            { 
+                code: 'CapsLock', 
+                eng: 'Caps Lock', 
+                kor: '캡스룩키', 
+                desc: '영어 대문자와 소문자를 바꿔요! 대문자로 바뀌면 키보드에 <span class="text-orange-500">불빛</span>이 들어와요!',
+                isWin: false
+            },
+            { 
+                code: 'ShiftLeft', 
+                eng: 'Shift', 
+                kor: '시프트키', 
+                desc: '키 위의 글자를 쓰고 싶을 때 함께 눌러요!' 
+            },
+            { 
+                code: 'ControlLeft', 
+                eng: 'Ctrl', 
+                kor: '컨트럴키', 
+                desc: '다른 키와 힘을 합쳐서 특별한 명령을 내려요!' 
+            },
+            { 
+                code: 'Space', 
+                eng: 'Spacebar', 
+                kor: '스페이스바', 
+                desc: '글자 사이에 "빈 칸"을 만들 때 사용하는 가장 긴 키예요!' 
+            },
+            { 
+                code: 'AltLeft', 
+                eng: 'Alt', 
+                kor: '알트키', 
+                desc: '다른 키와 함께 눌러서 메뉴를 선택할 때 써요!' 
+            },
+            { 
+                code: 'HangulMode', 
+                eng: '한/영', 
+                kor: '한영키', 
+                desc: '한글과 영어를 바꾸고 싶을 때 눌러요!' 
+            },
+            { 
+                code: 'HanjaMode', 
+                eng: '한자', 
+                kor: '한자키', 
+                desc: '한글을 한자로 바꾸고 싶을 때 사용해요!',
+                isWin: false
+            },
+            { 
+                code: 'Backspace', 
+                eng: 'Backspace', 
+                kor: '백스페이스키', 
+                desc: '글자를 왼쪽에서부터 "지우고" 싶을 때 눌러요!' 
+            },
+            { 
+                code: 'Delete', 
+                eng: 'Del', 
+                kor: '딜리트키', 
+                desc: '커서 뒤에 있는 글자를 지울 때 사용해요!' 
+            },
+            { 
+                code: 'NumLock', 
+                eng: 'Num Lock', 
+                kor: '넘룩키', 
+                desc: '오른쪽 숫자패드를 숫자로 쓰고 싶을 때 눌러요!' 
+            },
+            { 
+                code: 'CapsLock', 
+                eng: 'Caps Lock', 
+                kor: '캡스룩키 마무리', 
+                desc: '마지막으로 한 번 더! <span class="text-blue-500">불빛을 꺼서</span> 원래대로 소문자 상태를 만들어봐요!',
+                alert: '🏁 이제 게임이 끝나가요! 키보드의 불빛이 꺼져 있는지 확인해보세요!',
+                isWin: false
+            }
+        ];
+
+        let currentIndex = -1;
+        const startBtn = document.getElementById('start-btn');
+        const instruction = document.getElementById('instruction');
+        const keyVisual = document.getElementById('key-visual');
+        const winLogoContainer = document.getElementById('win-logo-container');
+        const keyEng = document.getElementById('key-eng');
+        const keyKor = document.getElementById('key-kor');
+        const keyDesc = document.getElementById('key-desc');
+        const feedback = document.getElementById('feedback');
+        const progress = document.getElementById('progress');
+        const levelText = document.getElementById('level-text');
+        const alertBox = document.getElementById('alert-box');
+        const alertText = document.getElementById('alert-text');
+        const keyCap = document.getElementById('key-cap');
+
+        function startGame() {
+            startBtn.classList.add('hidden');
+            instruction.textContent = "화면의 키를 키보드에서 찾아 눌러보세요!";
+            keyVisual.classList.remove('hidden');
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < keysData.length) {
+                const data = keysData[currentIndex];
+                
+                // 윈도우 로고 처리
+                if (data.isWin) {
+                    winLogoContainer.classList.remove('hidden');
+                } else {
+                    winLogoContainer.classList.add('hidden');
+                }
+
+                keyEng.textContent = data.eng;
+                keyKor.textContent = `(${data.kor})`;
+                keyDesc.innerHTML = data.desc;
+                
+                if (data.alert) {
+                    alertBox.classList.remove('hidden');
+                    alertText.innerHTML = data.alert;
+                } else {
+                    alertBox.classList.add('hidden');
+                }
+
+                updateProgress();
+                feedback.textContent = "어디 있을까? 찾아보자!";
+                feedback.className = "h-12 jua text-2xl text-blue-400 message-bounce";
+            } else {
+                showSuccess();
+            }
+        }
+
+        function updateProgress() {
+            const percent = ((currentIndex) / keysData.length) * 100;
+            progress.style.width = percent + "%";
+            levelText.textContent = `진행도: ${currentIndex}/${keysData.length}`;
+        }
+
+        function showSuccess() {
+            progress.style.width = "100%";
+            levelText.textContent = `진행도: ${keysData.length}/${keysData.length}`;
+            document.getElementById('success-modal').classList.remove('hidden');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (currentIndex === -1 || currentIndex >= keysData.length) return;
+
+            const targetKey = keysData[currentIndex];
+            
+            // Prevent default behavior for special keys so game stays focused
+            if (['Tab', 'Alt', 'Meta', 'CapsLock', 'F1', 'F2', 'ContextMenu'].includes(e.key) || e.code === 'Tab') {
+                e.preventDefault();
+            }
+
+            // Check if the pressed key matches
+            const isMatch = (e.code === targetKey.code) || 
+                            (e.key === 'Meta' && targetKey.code === 'MetaLeft') ||
+                            (e.key === targetKey.code) ||
+                            (targetKey.code === 'HangulMode' && (e.key === 'HangulMode' || e.code === 'Lang1')) ||
+                            (targetKey.code === 'HanjaMode' && (e.key === 'HanjaMode' || e.code === 'Lang2'));
+
+            if (isMatch) {
+                keyCap.classList.add('active');
+                feedback.textContent = "정답이야! 참 잘했어! 👍";
+                feedback.className = "h-12 jua text-2xl text-green-500";
+                
+                setTimeout(() => {
+                    keyCap.classList.remove('active');
+                    nextQuestion();
+                }, 1500);
+            } else {
+                // If wrong key pressed during windows task, reminds about ESC
+                if (targetKey.code === 'MetaLeft' && e.key !== 'Meta') {
+                    feedback.textContent = "혹시 메뉴가 떴니? ESC를 눌러서 닫아보자!";
+                } else {
+                    feedback.textContent = "음~ 다른 키인 것 같아. 다시 확인해볼까?";
+                }
+                feedback.className = "h-12 jua text-2xl text-orange-400";
+            }
+        });
+
+        startBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
